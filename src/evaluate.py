@@ -17,7 +17,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold
 
 from data import ARTIFACTS_DIR, RANDOM_STATE, load_data, split
-from features import FEATURE_SETS, scale_all_rows, select
+from features import FEATURE_SETS, select
 from train import MODEL_NAMES, class_ratio, model_path, untuned_models
 
 
@@ -66,8 +66,8 @@ def main():
         )
 
     for feature_set in FEATURE_SETS:
-        X_scaled = scale_all_rows(select(X, feature_set))
-        X_train, X_test, y_train, y_test = split(X_scaled, y)
+        X_set = select(X, feature_set)
+        X_train, X_test, y_train, y_test = split(X_set, y)
 
         # As in the original notebook, XGBoost's class ratio comes from the
         # training rows for the single split and from all rows for CV.
@@ -76,11 +76,11 @@ def main():
             add(feature_set, key, "untuned", "single split", result)
 
         for key, model in untuned_models(class_ratio(y)).items():
-            add(feature_set, key, "untuned", "5-fold CV, all rows", cv_scores(model, X_scaled, y))
+            add(feature_set, key, "untuned", "5-fold CV, all rows", cv_scores(model, X_set, y))
 
         for key in MODEL_NAMES:
             tuned = joblib.load(model_path(feature_set, key))
-            add(feature_set, key, "tuned", "5-fold CV, all rows", cv_scores(tuned, X_scaled, y))
+            add(feature_set, key, "tuned", "5-fold CV, all rows", cv_scores(tuned, X_set, y))
 
     table = pd.DataFrame(rows)
     table.to_csv(ARTIFACTS_DIR / "metrics.csv", index=False)
